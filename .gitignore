@@ -1,0 +1,19 @@
+# Flutter / Dart
+app/build/
+app/.dart_tool/
+app/.flutter-plugins*
+app/.packages
+app/ios/Pods/
+app/android/.gradle/
+*.g.dart.bak
+
+# Terraform
+infrastructure/.terraform/
+infrastructure/*.tfstate*
+infrastructure/*.tfvars
+
+# OS / editors
+.DS_Store
+*.iml
+.idea/
+.vscode/

@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 3300" width="1200" height="3300" style="background:#fff;font-family:system-ui,-apple-system,sans-serif">
+  <style>
+    .tbl-header { fill: #E6F1FB; stroke: #85B7EB; stroke-width: 1; }
+    .tbl-body   { fill: #FAFAFA; stroke: #DDD; stroke-width: 0.5; }
+    .tbl-new    { fill: #EEEDFE; stroke: #AFA9EC; stroke-width: 1; }
+    .tbl-loc    { fill: #DCF5E8; stroke: #5DCAA5; stroke-width: 1; }
+    .tbl-settings { fill: #FAEEDA; stroke: #EF9F27; stroke-width: 1; }
+    .h-text     { font-size: 15px; font-weight: 600; fill: #0C447C; }
+    .h-new      { font-size: 15px; font-weight: 600; fill: #3C3489; }
+    .h-loc      { font-size: 15px; font-weight: 600; fill: #085041; }
+    .h-settings { font-size: 15px; font-weight: 600; fill: #854F0B; }
+    .f-name     { font-size: 12px; fill: #333; font-weight: 500; }
+    .f-type     { font-size: 11px; fill: #888; }
+    .f-example  { font-size: 10.5px; fill: #0F6E56; font-family: monospace; }
+    .pk         { fill: #854F0B; font-size: 10px; font-weight: 600; }
+    .fk         { fill: #185FA5; font-size: 10px; font-weight: 600; }
+    .json-tag   { fill: #0F6E56; font-size: 10px; font-weight: 600; }
+    .enum-tag   { fill: #993556; font-size: 10px; font-weight: 600; }
+    .rel-line   { stroke: #73726c; stroke-width: 1.5; fill: none; }
+    .rel-dash   { stroke: #73726c; stroke-width: 1.5; fill: none; stroke-dasharray: 6 3; }
+    .rel-text   { font-size: 11px; fill: #5F5E5A; font-style: italic; }
+    .sep        { stroke: #CCC; stroke-width: 0.5; stroke-dasharray: 4 2; }
+    .sync-label { font-size: 9.5px; fill: #AAA; font-style: italic; }
+    .new-tag    { font-size: 9px; fill: #085041; font-weight: 600; }
+  </style>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#73726c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- ======================== ROW 1: CHARACTERS ======================== -->
+  <g transform="translate(330, 20)">
+    <rect class="tbl-header" x="0" y="0" width="480" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="480" height="530" rx="0"/>
+    <rect x="0" y="31" width="480" height="530" fill="none" stroke="#DDD" stroke-width="0.5"/>
+    <text class="h-text" x="240" y="22" text-anchor="middle">CHARACTERS</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="450" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"a7f3b2c1-4e5d-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="400" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Elara Nightwhisper"</text>
+
+    <text class="f-name" x="14" y="126">base_stats</text>
+    <text class="json-tag" x="434" y="126">JSON</text>
+    <text class="f-example" x="14" y="140">{"str":4, "agi":8, "int":14, "wis":10, "end":6}</text>
+    <text class="f-example" x="14" y="153" fill="#888">(user-entered, overwritten at tier-up)</text>
+
+    <text class="f-name" x="14" y="175">current_tier</text>
+    <text class="f-type" x="400" y="175">int</text>
+    <text class="f-example" x="14" y="189">2</text>
+
+    <text class="f-name" x="14" y="211">level</text>
+    <text class="f-type" x="400" y="211">int</text>
+    <text class="f-example" x="14" y="225">12 (within current tier, max 100)</text>
+
+    <text class="f-name" x="14" y="247">class_id</text>
+    <text class="fk" x="450" y="247">FK</text>
+    <text class="f-example" x="14" y="261">"c3d4..." (Shadow Sovereign)</text>
+
+    <text class="f-name" x="14" y="283">title_ids</text>
+    <text class="json-tag" x="434" y="283">JSON</text>
+    <text class="f-example" x="14" y="297">["t1a2...", "t5e6..."] (0..N titles)</text>
+
+    <text class="f-name" x="14" y="319">equipped_items</text>
+    <text class="json-tag" x="434" y="319">JSON</text>
+    <text class="f-example" x="14" y="333">["e1a2...", "e5f6..."]</text>
+
+    <text class="f-name" x="14" y="355">ability_overrides</text>
+    <text class="json-tag" x="434" y="355">JSON</text>
+    <text class="f-example" x="14" y="369">{"s1a2...": {"mana_cost": 15}}</text>
+
+    <text class="f-name" x="14" y="391">species_id</text>
+    <text class="fk" x="444" y="391">FK?</text>
+    <text class="new-tag" x="394" y="391">NEW</text>
+    <text class="f-example" x="14" y="405">"sp1..." -> app_settings ("Elf")</text>
+
+    <text class="f-name" x="14" y="427">demographics</text>
+    <text class="json-tag" x="434" y="427">JSON</text>
+    <text class="new-tag" x="384" y="427">NEW</text>
+    <text class="f-example" x="14" y="441">{"age":127, "gender":"Female",</text>
+    <text class="f-example" x="14" y="454"> "height":"5'9", "weight":"130lbs"}</text>
+
+    <text class="f-name" x="14" y="476">home_location_id</text>
+    <text class="fk" x="444" y="476">FK?</text>
+    <text class="new-tag" x="394" y="476">NEW</text>
+    <text class="f-example" x="14" y="490">"loc1..." -> locations (optional)</text>
+
+    <line class="sep" x1="0" y1="506" x2="480" y2="506"/>
+    <text class="sync-label" x="14" y="520">sync-readiness fields</text>
+    <text class="f-name" x="14" y="536">created_at</text>
+    <text class="f-name" x="140" y="536">updated_at</text>
+    <text class="f-name" x="280" y="536">sync_status</text>
+  </g>
+
+  <!-- ======================== ROW 2: CLASSES, TITLES, EQUIPMENT ======================== -->
+
+  <!-- CLASSES -->
+  <g transform="translate(20, 700)">
+    <rect class="tbl-header" x="0" y="0" width="330" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="330" height="240" rx="0"/>
+    <rect x="0" y="31" width="330" height="240" fill="none" stroke="#DDD" stroke-width="0.5"/>
+    <text class="h-text" x="165" y="22" text-anchor="middle">CLASSES</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="300" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"c3d4e5f6-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="260" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Shadow Sovereign"</text>
+
+    <text class="f-name" x="14" y="126">stat_growth</text>
+    <text class="json-tag" x="284" y="126">JSON</text>
+    <text class="f-example" x="14" y="140">{"str":3, "agi":4, "int":7, "wis":5, "end":3}</text>
+    <text class="f-example" x="14" y="153" fill="#888">(flat per-level gain)</text>
+
+    <text class="f-name" x="14" y="175">rarity_id</text>
+    <text class="fk" x="300" y="175">FK</text>
+    <text class="f-example" x="14" y="189">"r4..." -> app_settings ("Epic")</text>
+
+    <line class="sep" x1="0" y1="206" x2="330" y2="206"/>
+    <text class="sync-label" x="14" y="220">sync-readiness fields</text>
+    <text class="f-name" x="14" y="236">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- TITLES -->
+  <g transform="translate(390, 700)">
+    <rect class="tbl-header" x="0" y="0" width="350" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="350" height="240" rx="0"/>
+    <rect x="0" y="31" width="350" height="240" fill="none" stroke="#DDD" stroke-width="0.5"/>
+    <text class="h-text" x="175" y="22" text-anchor="middle">TITLES</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="320" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"t1a2b3c4-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="270" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Archmage"</text>
+
+    <text class="f-name" x="14" y="126">percent_modifiers</text>
+    <text class="json-tag" x="304" y="126">JSON</text>
+    <text class="f-example" x="14" y="140">{"intelligence": 0.10, "wisdom": 0.15}</text>
+    <text class="f-example" x="14" y="153" fill="#888">(+10%, +15% — applied first)</text>
+
+    <text class="f-name" x="14" y="175">flat_modifiers</text>
+    <text class="json-tag" x="304" y="175">JSON</text>
+    <text class="f-example" x="14" y="189">{"intelligence": 5, "strength": 25}</text>
+    <text class="f-example" x="14" y="202" fill="#888">(flat add — applied after all %)</text>
+
+    <line class="sep" x1="0" y1="218" x2="350" y2="218"/>
+    <text class="sync-label" x="14" y="232">sync-readiness fields</text>
+  </g>
+
+  <!-- EQUIPMENT -->
+  <g transform="translate(780, 700)">
+    <rect class="tbl-header" x="0" y="0" width="380" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="380" height="340" rx="0"/>
+    <rect x="0" y="31" width="380" height="340" fill="none" stroke="#DDD" stroke-width="0.5"/>
+    <text class="h-text" x="190" y="22" text-anchor="middle">EQUIPMENT</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="350" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"e1a2b3c4-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="300" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Shadowveil Cloak"</text>
+
+    <text class="f-name" x="14" y="126">equipment_type_id</text>
+    <text class="fk" x="350" y="126">FK</text>
+    <text class="f-example" x="14" y="140">"et5..." -> settings ("Cloak")</text>
+
+    <text class="f-name" x="14" y="162">material_id</text>
+    <text class="fk" x="344" y="162">FK?</text>
+    <text class="f-example" x="14" y="176">"m2..." -> settings ("Shadow Silk")</text>
+
+    <text class="f-name" x="14" y="198">rarity_id</text>
+    <text class="fk" x="344" y="198">FK?</text>
+    <text class="f-example" x="14" y="212">"r4..." -> settings ("Epic")</text>
+
+    <text class="f-name" x="14" y="234">percent_bonuses</text>
+    <text class="json-tag" x="334" y="234">JSON</text>
+    <text class="f-example" x="14" y="248">{"agility": 0.05} (+5%)</text>
+
+    <text class="f-name" x="14" y="270">stat_bonuses</text>
+    <text class="json-tag" x="334" y="270">JSON</text>
+    <text class="f-example" x="14" y="284">{"agility": 5, "int": 3, "end": -2}</text>
+
+    <line class="sep" x1="0" y1="300" x2="380" y2="300"/>
+    <text class="sync-label" x="14" y="314">sync-readiness fields</text>
+    <text class="f-name" x="14" y="330">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- ======================== ROW 3: ABILITIES + SNAPSHOTS ======================== -->
+
+  <!-- ABILITIES -->
+  <g transform="translate(20, 1190)">
+    <rect class="tbl-header" x="0" y="0" width="380" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="380" height="295" rx="0"/>
+    <rect x="0" y="31" width="380" height="295" fill="none" stroke="#DDD" stroke-width="0.5"/>
+    <text class="h-text" x="190" y="22" text-anchor="middle">ABILITIES</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="350" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"s1a2b3c4-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="300" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Shadow Cloak" / "Umbral Bolt"</text>
+
+    <text class="f-name" x="14" y="126">description</text>
+    <text class="f-type" x="300" y="126">string</text>
+    <text class="f-example" x="14" y="140">"Chameleon-like blending..."</text>
+
+    <text class="f-name" x="14" y="162">type</text>
+    <text class="enum-tag" x="336" y="162">ENUM</text>
+    <text class="f-example" x="14" y="176">"skill" (internal) or "spell" (cast)</text>
+
+    <text class="f-name" x="14" y="198">base_requirements</text>
+    <text class="json-tag" x="334" y="198">JSON</text>
+    <text class="f-example" x="14" y="212">{"mana_cost":25, "cooldown":5, "min_level":8}</text>
+
+    <text class="f-name" x="14" y="234">class_ids</text>
+    <text class="json-tag" x="334" y="234">JSON</text>
+    <text class="new-tag" x="284" y="234">NEW</text>
+    <text class="f-example" x="14" y="248">["c3d4...", "c9f1..."] (classes that can use it)</text>
+    <text class="f-example" x="14" y="261" fill="#888">(empty array = usable by ALL classes)</text>
+
+    <line class="sep" x1="0" y1="278" x2="380" y2="278"/>
+    <text class="sync-label" x="14" y="292">sync-readiness fields</text>
+    <text class="f-name" x="14" y="308">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- SNAPSHOTS -->
+  <g transform="translate(440, 1190)">
+    <rect class="tbl-new" x="0" y="0" width="460" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="460" height="500" rx="0"/>
+    <rect x="0" y="31" width="460" height="500" fill="none" stroke="#AFA9EC" stroke-width="0.5"/>
+    <text class="h-new" x="230" y="22" text-anchor="middle">SNAPSHOTS</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="430" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"snap-uuid-..."</text>
+
+    <text class="f-name" x="14" y="90">character_id</text>
+    <text class="fk" x="430" y="90">FK</text>
+    <text class="f-example" x="14" y="104">"a7f3..." (Elara)</text>
+
+    <text class="f-name" x="14" y="126">type</text>
+    <text class="enum-tag" x="386" y="126">ENUM</text>
+    <text class="f-example" x="14" y="140">"tier_completion" or "manual"</text>
+
+    <text class="f-name" x="14" y="162">name</text>
+    <text class="f-type" x="390" y="162">string?</text>
+    <text class="f-example" x="14" y="176">"After the Battle of Shadowkeep"</text>
+
+    <text class="f-name" x="14" y="198">notes</text>
+    <text class="f-type" x="390" y="198">string?</text>
+    <text class="f-example" x="14" y="212">"First use of Void Rift"</text>
+
+    <text class="f-name" x="14" y="240">tier</text>
+    <text class="f-type" x="390" y="240">int</text>
+
+    <text class="f-name" x="120" y="240">level</text>
+    <text class="f-type" x="390" y="256">int</text>
+
+    <text class="f-name" x="14" y="278">class_id</text>
+    <text class="fk" x="430" y="278">FK</text>
+
+    <text class="f-name" x="14" y="300">title_ids</text>
+    <text class="json-tag" x="414" y="300">JSON</text>
+    <text class="f-example" x="14" y="314">["t1a2...", "t5e6..."]</text>
+
+    <text class="f-example" x="14" y="338" fill="#888">--- filter fields above / full state below ---</text>
+
+    <text class="f-name" x="14" y="362">snapshot_data</text>
+    <text class="json-tag" x="414" y="362">JSON</text>
+    <text class="f-example" x="14" y="376">{"base_stats":{...},</text>
+    <text class="f-example" x="14" y="389"> "calculated_stats":{...},</text>
+    <text class="f-example" x="14" y="402"> "title_ids":[...],</text>
+    <text class="f-example" x="14" y="415"> "equipped_items":[...],</text>
+    <text class="f-example" x="14" y="428"> "ability_overrides":{...},</text>
+    <text class="f-example" x="14" y="441"> "abilities":[...],</text>
+    <text class="f-example" x="14" y="454"> "demographics":{...}}</text>
+    <text class="f-example" x="14" y="467" fill="#888">(full frozen state for rendering)</text>
+
+    <line class="sep" x1="0" y1="480" x2="460" y2="480"/>
+    <text class="sync-label" x="14" y="494">sync-readiness fields</text>
+    <text class="f-name" x="14" y="510">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- ======================== ROW 4: LOCATIONS + NOTABLE PEOPLE ======================== -->
+
+  <!-- LOCATIONS -->
+  <g transform="translate(20, 1840)">
+    <rect class="tbl-loc" x="0" y="0" width="420" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="420" height="380" rx="0"/>
+    <rect x="0" y="31" width="420" height="380" fill="none" stroke="#5DCAA5" stroke-width="0.5"/>
+    <text class="h-loc" x="210" y="22" text-anchor="middle">LOCATIONS</text>
+    <text class="new-tag" x="320" y="22">NEW TABLE</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="390" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"loc-uuid-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="340" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Felttopia" / "Merchants Quarter" / "Felt R Us"</text>
+
+    <text class="f-name" x="14" y="126">parent_id</text>
+    <text class="fk" x="384" y="126">FK?</text>
+    <text class="f-example" x="14" y="140">null (top-level) or parent location UUID</text>
+
+    <text class="f-name" x="14" y="162">location_type_id</text>
+    <text class="fk" x="390" y="162">FK</text>
+    <text class="f-example" x="14" y="176">"lt1..." -> settings ("City"/"District"/"Shop")</text>
+
+    <text class="f-name" x="14" y="198">population</text>
+    <text class="f-type" x="340" y="198">int?</text>
+    <text class="f-example" x="14" y="212">12000</text>
+
+    <text class="f-name" x="14" y="234">demographics</text>
+    <text class="json-tag" x="374" y="234">JSON</text>
+    <text class="f-example" x="14" y="248">{"sp1-uuid":60, "sp2-uuid":25, "sp3-uuid":15}</text>
+    <text class="f-example" x="14" y="261" fill="#888">(species_id -> percentage, via cache)</text>
+
+    <text class="f-name" x="14" y="283">achievements</text>
+    <text class="json-tag" x="374" y="283">JSON</text>
+    <text class="f-example" x="14" y="297">["Trade Capital", "Survived the Siege"]</text>
+
+    <text class="f-name" x="14" y="319">description</text>
+    <text class="f-type" x="340" y="319">string?</text>
+    <text class="f-example" x="14" y="333">"A bustling trade city at the crossroads..."</text>
+
+    <line class="sep" x1="0" y1="350" x2="420" y2="350"/>
+    <text class="sync-label" x="14" y="364">sync-readiness fields</text>
+    <text class="f-name" x="14" y="380">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- NOTABLE PEOPLE -->
+  <g transform="translate(500, 1840)">
+    <rect class="tbl-loc" x="0" y="0" width="420" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="420" height="380" rx="0"/>
+    <rect x="0" y="31" width="420" height="380" fill="none" stroke="#5DCAA5" stroke-width="0.5"/>
+    <text class="h-loc" x="210" y="22" text-anchor="middle">NOTABLE PEOPLE</text>
+    <text class="new-tag" x="340" y="22">NEW TABLE</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="390" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"np-uuid-..."</text>
+
+    <text class="f-name" x="14" y="90">name</text>
+    <text class="f-type" x="340" y="90">string</text>
+    <text class="f-example" x="14" y="104">"Remi" / "Lola"</text>
+
+    <text class="f-name" x="14" y="126">occupation</text>
+    <text class="f-type" x="340" y="126">string?</text>
+    <text class="f-example" x="14" y="140">"Blacksmith" / "Mayor"</text>
+
+    <text class="f-name" x="14" y="162">description</text>
+    <text class="f-type" x="340" y="162">string?</text>
+    <text class="f-example" x="14" y="176">"Master of copper-plated armor..."</text>
+
+    <text class="f-name" x="14" y="198">species_id</text>
+    <text class="fk" x="384" y="198">FK?</text>
+    <text class="f-example" x="14" y="212">"sp3..." -> settings ("Dwarf")</text>
+
+    <text class="f-name" x="14" y="234">demographics</text>
+    <text class="json-tag" x="374" y="234">JSON</text>
+    <text class="f-example" x="14" y="248">{"age":145, "gender":"Male",</text>
+    <text class="f-example" x="14" y="261"> "height":"4'8", "weight":"185lbs"}</text>
+
+    <text class="f-name" x="14" y="283">location_id</text>
+    <text class="fk" x="384" y="283">FK?</text>
+    <text class="f-example" x="14" y="297">"loc..." -> locations (Felt R Us)</text>
+
+    <text class="f-name" x="14" y="319">character_id</text>
+    <text class="fk" x="384" y="319">FK?</text>
+    <text class="f-example" x="14" y="333">null (Remi) or "char-uuid" (Lola)</text>
+    <text class="f-example" x="14" y="346" fill="#888">(links to full character sheet if important)</text>
+
+    <line class="sep" x1="0" y1="362" x2="420" y2="362"/>
+    <text class="sync-label" x="14" y="376">sync-readiness fields</text>
+    <text class="f-name" x="14" y="392">created_at / updated_at / sync_status</text>
+  </g>
+
+  <!-- ======================== ROW 5: APP SETTINGS ======================== -->
+
+  <g transform="translate(20, 2380)">
+    <rect class="tbl-settings" x="0" y="0" width="520" height="32" rx="6"/>
+    <rect class="tbl-body" x="0" y="31" width="520" height="460" rx="0"/>
+    <rect x="0" y="31" width="520" height="460" fill="none" stroke="#EF9F27" stroke-width="0.5"/>
+    <text class="h-settings" x="260" y="22" text-anchor="middle">APP SETTINGS</text>
+
+    <text class="f-name" x="14" y="54">id</text>
+    <text class="pk" x="490" y="54">PK</text>
+    <text class="f-example" x="14" y="68">"as-uuid-..."</text>
+
+    <text class="f-name" x="14" y="90">type</text>
+    <text class="enum-tag" x="446" y="90">ENUM</text>
+    <text class="f-example" x="14" y="104">"rarity" | "material" | "equipment_type"</text>
+    <text class="f-example" x="14" y="117">| "equipment_category" | "location_type" | "species"</text>
+
+    <text class="f-name" x="14" y="139">name</text>
+    <text class="f-type" x="440" y="139">string</text>
+    <text class="f-example" x="14" y="153">"Epic" | "Mithril" | "Sword" | "City" | "Human"</text>
+
+    <text class="f-name" x="14" y="175">parent_id</text>
+    <text class="fk" x="484" y="175">FK?</text>
+    <text class="f-example" x="14" y="189">null (most types)</text>
+    <text class="f-example" x="14" y="202">"uuid-of-weapon" (for equip_type -> category)</text>
+
+    <text class="f-name" x="14" y="224">color</text>
+    <text class="f-type" x="440" y="224">string?</text>
+    <text class="f-example" x="14" y="238">"#7F77DD" (for rarities, RGB color picker)</text>
+    <text class="f-example" x="14" y="251" fill="#888">(null for materials, types, species)</text>
+
+    <text class="f-name" x="14" y="273">sort_order</text>
+    <text class="f-type" x="440" y="273">int</text>
+    <text class="f-example" x="14" y="287">4 (display ordering within type group)</text>
+
+    <line class="sep" x1="0" y1="306" x2="520" y2="306"/>
+    <text class="sync-label" x="14" y="320">sync-readiness fields</text>
+    <text class="f-name" x="14" y="336">created_at / updated_at / sync_status</text>
+
+    <line class="sep" x1="0" y1="354" x2="520" y2="354"/>
+    <text font-size="11" font-weight="600" fill="#854F0B" x="14" y="372">Example data by type:</text>
+    <text class="f-example" x="14" y="392">rarity:    Common(#9895a8) Uncommon(#4aba7a) Rare(#5b8dee)</text>
+    <text class="f-example" x="14" y="405">           Epic(#7F77DD) Legendary(#c9a84c) Mythic(#e05656)</text>
+    <text class="f-example" x="14" y="418">           Divine(#e0894a)</text>
+    <text class="f-example" x="14" y="435">material:  Iron, Mithril, Dragon Scale, Shadow Silk</text>
+    <text class="f-example" x="14" y="452">eq_cat:    Weapon, Armor, Accessory</text>
+    <text class="f-example" x="14" y="465">eq_type:   Sword(->Weapon) Bow(->Weapon) Ring(->Accessory)</text>
+    <text class="f-example" x="14" y="478">loc_type:  City, District, Shop, Landmark, Region</text>
+    <text class="f-example" x="14" y="491">species:   Human, Elf, Dwarf, Halfling, Orc</text>
+  </g>
+
+  <!-- ======================== RELATIONSHIP LINES ======================== -->
+
+  <!-- Characters -> Classes -->
+  <path class="rel-line" d="M 420 581 L 420 660 L 185 660 L 185 700" marker-end="url(#arr)"/>
+  <text class="rel-text" x="195" y="654">has class (1:1)</text>
+
+  <!-- Characters -> Titles -->
+  <path class="rel-dash" d="M 530 581 L 530 660 L 565 660 L 565 700" marker-end="url(#arr)"/>
+  <text class="rel-text" x="536" y="654">has titles (0..N)</text>
+
+  <!-- Characters -> Equipment -->
+  <path class="rel-dash" d="M 700 581 L 700 660 L 970 660 L 970 700" marker-end="url(#arr)"/>
+  <text class="rel-text" x="740" y="654">equips (0..N)</text>
+
+  <!-- Abilities -> Classes (class restriction) -->
+  <path class="rel-dash" d="M 110 1190 L 110 971" marker-end="url(#arr)"/>
+  <text class="rel-text" x="118" y="1110">class_ids (0..N, empty = all)</text>
+
+  <!-- Characters -> Abilities -->
+  <path class="rel-dash" d="M 400 581 L 400 1150 L 210 1150 L 210 1190" marker-end="url(#arr)"/>
+  <text class="rel-text" x="220" y="1144">ability_overrides (0..N)</text>
+
+  <!-- Characters -> Snapshots -->
+  <path class="rel-dash" d="M 620 581 L 620 1150 L 670 1150 L 670 1190" marker-end="url(#arr)"/>
+  <text class="rel-text" x="630" y="1144">has snapshots (0..N)</text>
+
+  <!-- Characters -> Locations (home) -->
+  <path class="rel-dash" d="M 480 581 L 480 1800 L 230 1800 L 230 1840" marker-end="url(#arr)"/>
+  <text class="rel-text" x="240" y="1794">home_location_id (0..1)</text>
+
+  <!-- Notable People -> Locations -->
+  <path class="rel-dash" d="M 610 2251 L 610 2290 L 340 2290 L 340 2251" marker-end="url(#arr)"/>
+  <text class="rel-text" x="400" y="2284">location_id</text>
+
+  <!-- Notable People -> Characters -->
+  <path class="rel-dash" d="M 810 1840 L 810 620 L 750 620 L 750 581" marker-end="url(#arr)"/>
+  <text class="rel-text" x="816" y="1200">character_id (0..1, optional full sheet)</text>
+
+  <!-- Locations -> self (hierarchy) -->
+  <path class="rel-dash" d="M 20 2040 L 0 2040 L 0 1900 L 20 1900"/>
+  <text class="rel-text" x="4" y="1970" transform="rotate(-90, 4, 1970)">parent_id (hierarchy)</text>
+
+  <!-- Classes -> App Settings -->
+  <path class="rel-dash" d="M 185 971 L 185 2340 L 260 2340 L 260 2380" marker-end="url(#arr)"/>
+  <text class="rel-text" x="60" y="2344">class.rarity_id</text>
+
+  <!-- Equipment -> App Settings -->
+  <path class="rel-dash" d="M 970 1071 L 970 2340 L 380 2340 L 380 2380" marker-end="url(#arr)"/>
+  <text class="rel-text" x="520" y="2334">equip: rarity + type + material</text>
+
+  <!-- Locations -> App Settings -->
+  <path class="rel-dash" d="M 230 2251 L 230 2340 L 150 2340 L 150 2380" marker-end="url(#arr)"/>
+  <text class="rel-text" x="60" y="2360">loc: type + species</text>
+
+  <!-- Characters + Notable People -> App Settings (species) -->
+  <path class="rel-dash" d="M 710 2251 L 710 2340 L 480 2340 L 480 2380" marker-end="url(#arr)"/>
+  <text class="rel-text" x="550" y="2360">people: species_id</text>
+
+  <!-- ======================== STAT CALCULATION ======================== -->
+  <g transform="translate(20, 2960)">
+    <rect fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5" x="0" y="0" width="520" height="200" rx="8"/>
+    <text font-size="14" font-weight="600" fill="#085041" x="14" y="24">Stat calculation order (v5 final)</text>
+
+    <text font-size="12" fill="#0F6E56" x="14" y="52">1. character.base_stats</text>
+    <text font-size="11" fill="#888" x="280" y="52">user-entered or accumulated from prior tier</text>
+
+    <text font-size="12" fill="#0F6E56" x="14" y="76">2. + (class.stat_growth x level)</text>
+    <text font-size="11" fill="#888" x="280" y="76">flat per-stat gain x current level</text>
+
+    <text font-size="12" fill="#0F6E56" x="14" y="100">3. x ALL % modifiers</text>
+    <text font-size="11" fill="#888" x="280" y="100">from ALL titles + ALL equipment</text>
+
+    <text font-size="12" fill="#0F6E56" x="14" y="124">4. + ALL flat modifiers</text>
+    <text font-size="11" fill="#888" x="280" y="124">from ALL titles + ALL equipment</text>
+
+    <line x1="14" y1="142" x2="506" y2="142" stroke="#5DCAA5" stroke-width="0.5"/>
+    <text font-size="12" font-weight="600" fill="#085041" x="14" y="164">Tier-up at level 100:</text>
+    <text font-size="11" fill="#085041" x="14" y="184">new_base = old_base + (stat_growth x 100)</text>
+    <text font-size="11" fill="#888" x="320" y="184">title + equip NOT baked in</text>
+  </g>
+
+  <!-- ======================== LEGEND ======================== -->
+  <g transform="translate(580, 2960)">
+    <rect fill="#F5F5F0" stroke="#E0DFD8" stroke-width="0.5" x="0" y="0" width="520" height="200" rx="8"/>
+    <text font-size="14" font-weight="600" fill="#333" x="14" y="24">Legend</text>
+
+    <line x1="14" y1="44" x2="50" y2="44" class="rel-line"/>
+    <text font-size="11" fill="#5F5E5A" x="58" y="48">required ref</text>
+    <line x1="200" y1="44" x2="236" y2="44" class="rel-dash"/>
+    <text font-size="11" fill="#5F5E5A" x="244" y="48">optional / JSON ref</text>
+
+    <text class="pk" x="14" y="72">PK</text>
+    <text font-size="11" fill="#5F5E5A" x="36" y="72">primary key (UUID)</text>
+    <text class="fk" x="200" y="72">FK</text>
+    <text font-size="11" fill="#5F5E5A" x="222" y="72">app-enforced FK (via cache)</text>
+
+    <text class="json-tag" x="14" y="96">JSON</text>
+    <text font-size="11" fill="#5F5E5A" x="46" y="96">JSON + TypeConverter</text>
+    <text class="enum-tag" x="200" y="96">ENUM</text>
+    <text font-size="11" fill="#5F5E5A" x="236" y="96">string enum</text>
+
+    <rect x="14" y="114" width="14" height="14" rx="2" fill="#E6F1FB" stroke="#85B7EB" stroke-width="1"/>
+    <text font-size="11" fill="#5F5E5A" x="36" y="126">core entity</text>
+    <rect x="140" y="114" width="14" height="14" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+    <text font-size="11" fill="#5F5E5A" x="162" y="126">snapshot</text>
+    <rect x="260" y="114" width="14" height="14" rx="2" fill="#DCF5E8" stroke="#5DCAA5" stroke-width="1"/>
+    <text font-size="11" fill="#5F5E5A" x="282" y="126">world-building</text>
+    <rect x="400" y="114" width="14" height="14" rx="2" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1"/>
+    <text font-size="11" fill="#5F5E5A" x="422" y="126">settings</text>
+
+    <text font-size="13" font-weight="600" fill="#333" x="14" y="156">9 tables total</text>
+    <text font-size="11" fill="#5F5E5A" x="14" y="174">Characters, Classes, Titles, Equipment, Abilities,</text>
+    <text font-size="11" fill="#5F5E5A" x="14" y="190">Snapshots, Locations, Notable People, App Settings</text>
+  </g>
+
+</svg>

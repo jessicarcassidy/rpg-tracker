@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notable person — Remi (NPC, no sheet)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Cinzel:wght@500;700&display=swap');
+:root {
+  --bg: #1a1b2e; --surface: #232541; --card: #2a2d52;
+  --card-hover: #323668; --accent: #c9a84c; --accent-dim: #a8893f;
+  --text: #e8e6df; --text-dim: #9895a8; --text-muted: #6b6880;
+  --hp: #4aba7a; --mp: #5b8dee; --danger: #e05656;
+  --stat-str: #e05656; --stat-agi: #4aba7a; --stat-int: #5b8dee;
+  --stat-wis: #c9a84c; --stat-end: #e0894a;
+  --skill-color: #1D9E75; --spell-color: #7F77DD;
+  --loc-color: #4aba7a; --people-color: #e0894a;
+  --radius: 14px; --phone-w: 375px; --phone-h: 812px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body { background: var(--bg); font-family: 'Nunito', sans-serif; color: var(--text); display:flex; flex-direction:column; max-width:430px; margin:0 auto; height:100vh; overflow:hidden; }
+.status-bar { height:36px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; font-size:11px; color:var(--text-dim); flex-shrink:0; }
+.screen-title { font-family:'Cinzel',serif; font-size:18px; font-weight:700; color:var(--accent); padding:4px 20px 6px; flex-shrink:0; }
+.screen-subtitle { font-size:12px; color:var(--text-dim); padding:0 20px 6px; flex-shrink:0; }
+.content { flex:1; overflow-y:auto; padding:0 16px 16px; scrollbar-width:none; }
+.content::-webkit-scrollbar { display:none; }
+.bottom-nav { height:56px; background:var(--surface); display:flex; align-items:center; justify-content:space-around; flex-shrink:0; border-top:1px solid #3a3d66; }
+.nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:9px; color:var(--text-muted); cursor:pointer; padding:4px 8px; }
+.nav-item.active { color:var(--accent); }
+.nav-icon { width:20px; height:20px; border-radius:4px; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; }
+.card { background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:10px; cursor:pointer; }
+.avatar { width:48px; height:48px; border-radius:12px; background:var(--accent-dim); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:700; color:var(--bg); flex-shrink:0; }
+.avatar-sm { width:36px; height:36px; border-radius:10px; font-size:14px; }
+.char-card { display:flex; gap:12px; align-items:center; }
+.char-info { flex:1; min-width:0; }
+.char-name { font-family:'Cinzel',serif; font-size:14px; font-weight:700; color:var(--text); }
+.char-sub { font-size:11px; color:var(--text-dim); margin-top:1px; }
+.tier-badge { font-size:10px; color:var(--accent); font-weight:700; background:rgba(201,168,76,.15); padding:2px 8px; border-radius:8px; display:inline-block; }
+.section-label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:14px 0 8px; display:flex; align-items:center; gap:8px; }
+.search-bar { background:var(--surface); border-radius:10px; padding:10px 14px; font-size:13px; color:var(--text-dim); margin-bottom:10px; border:1px solid #3a3d66; }
+.fab { position:absolute; bottom:68px; right:16px; width:48px; height:48px; border-radius:14px; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--bg); font-weight:700; box-shadow:0 4px 16px rgba(201,168,76,.3); }
+.filter-row { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.filter-label { font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; width:44px; flex-shrink:0; }
+.filter-chips { display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; flex:1; }
+.chip { font-size:11px; padding:5px 12px; border-radius:20px; white-space:nowrap; border:1px solid transparent; }
+.chip-off { background:var(--surface); color:var(--text-dim); border-color:#3a3d66; }
+.chip-on { background:rgba(201,168,76,.2); color:var(--accent); border-color:var(--accent-dim); }
+.tag { font-size:10px; padding:2px 8px; border-radius:6px; display:inline-block; }
+.tag-class { background:rgba(91,141,238,.15); color:var(--mp); }
+.tag-title { background:rgba(201,168,76,.15); color:var(--accent); }
+.tag-species { background:rgba(74,186,122,.15); color:var(--hp); }
+.tag-loc { background:rgba(74,186,122,.15); color:var(--loc-color); }
+.tag-people { background:rgba(224,137,74,.15); color:var(--people-color); }
+.tag-rarity { font-size:9px; padding:2px 8px; border-radius:6px; font-weight:700; }
+.form-field { background:var(--surface); border-radius:10px; padding:10px 14px; margin-bottom:8px; border:1px solid #3a3d66; }
+.form-label { font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
+.form-value { font-size:14px; color:var(--text); margin-top:2px; }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.stat-card { background:var(--card); border-radius:10px; padding:10px; text-align:center; }
+.stat-val { font-size:20px; font-weight:700; font-family:'Cinzel',serif; }
+.stat-name { font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+.results-count { font-size:11px; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between; }
+.clear-btn { font-size:10px; color:var(--accent); }
+.loc-tree-item { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px; padding:10px 12px; margin-bottom:6px; }
+.loc-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
+.loc-indent-1 { margin-left:24px; }
+.loc-indent-2 { margin-left:48px; }
+.person-card { display:flex; gap:10px; align-items:center; background:var(--card); border-radius:10px; padding:10px 12px; margin-bottom:6px; }
+.pie { width:120px; height:120px; border-radius:50%; background:conic-gradient(var(--hp) 0% 60%, var(--mp) 60% 85%, var(--stat-end) 85% 100%); margin:0 auto; }
+.pie-legend { display:flex; flex-direction:column; gap:6px; justify-content:center; }
+.pie-dot { width:10px; height:10px; border-radius:3px; display:inline-block; margin-right:6px; }
+.color-swatch { width:28px; height:28px; border-radius:8px; flex-shrink:0; border:2px solid rgba(255,255,255,.15); }
+.color-picker-grid { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:10px 0; }
+.color-cell { aspect-ratio:1; border-radius:6px; }
+.slider-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.slider-label { font-size:11px; width:16px; font-weight:700; }
+.slider-track { flex:1; height:6px; border-radius:3px; position:relative; }
+.slider-thumb { width:14px; height:14px; border-radius:50%; background:#fff; position:absolute; top:-4px; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<div class="status-bar"><span>9:41</span><span>&lt; People</span><span>Edit</span></div>
+  <div class="screen-title">Remi</div>
+  <div class="screen-subtitle"><span class="tag tag-people">Blacksmith</span> <span class="tag tag-species">Dwarf</span></div>
+  <div class="content">
+    <div class="section-label">Details</div>
+    <div class="card" style="padding:10px 12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:var(--text-muted)">Species:</span> Dwarf</div>
+        <div><span style="color:var(--text-muted)">Age:</span> 145</div>
+        <div><span style="color:var(--text-muted)">Gender:</span> Male</div>
+        <div><span style="color:var(--text-muted)">Height:</span> 4'8</div>
+      </div>
+    </div>
+
+    <div class="section-label">Location</div>
+    <div class="loc-tree-item">
+      <div class="loc-icon" style="background:rgba(201,168,76,.15);color:var(--accent)">S</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">Felt R Us</div>
+        <div style="font-size:10px;color:var(--text-dim)">Shop · Merchants Quarter · Felttopia</div>
+      </div>
+      <span style="color:var(--text-muted)">&gt;</span>
+    </div>
+
+    <div class="section-label">Description</div>
+    <div class="card" style="font-size:12px;color:var(--text-dim);line-height:1.6">
+      "Master blacksmith specializing in copper-plated armor. Known for his gruff demeanor but generous heart. His work armored half the city guard during the Siege of Ash. Relevant to the story as the craftsman of Kael's signature gauntlets."
+    </div>
+
+    <div class="card" style="text-align:center;padding:10px;color:var(--text-muted);font-size:11px;border:1px dashed #3a3d66;background:transparent">
+      No character sheet — tap "Promote to character" in Edit to create one
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item"><div class="nav-icon">C</div>Chars</div>
+    <div class="nav-item active"><div class="nav-icon">W</div>World</div>
+    <div class="nav-item"><div class="nav-icon">R</div>Ref</div>
+    <div class="nav-item"><div class="nav-icon">S</div>Snaps</div>
+    <div class="nav-item"><div class="nav-icon">T</div>Tools</div>
+  </div>
+</body>
+</html>
