@@ -1,0 +1,12 @@
+# json_serializable defaults for the whole package. `field_rename: snake` makes
+# generated JSON keys snake_case (book_id, drop_chance, upgrade_cost, min_stats,
+# upkeep_interval, item_type_id …) to match the canonical schema in
+# docs/data-model/erd.svg. Per-field @JsonKey overrides the few exceptions (e.g.
+# Stat "int"). freezed drives json_serializable, so these apply to freezed models too.
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          field_rename: snake
+          explicit_to_json: true

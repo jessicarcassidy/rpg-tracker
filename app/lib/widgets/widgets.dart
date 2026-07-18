@@ -1,0 +1,22 @@
+// Barrel export for the shared design-system widget kit.
+export 'ability_card.dart';
+export 'app_card.dart';
+export 'avatar.dart';
+export 'book_chapter_picker.dart';
+export 'bottom_nav.dart';
+export 'buttons.dart';
+export 'chips.dart';
+export 'demographics_pie.dart';
+export 'duration_field.dart';
+export 'entity_row.dart';
+export 'extras.dart';
+export 'fields.dart';
+export 'pickers.dart';
+export 'search_bar.dart';
+export 'section_label.dart';
+export 'stat_grid.dart';
+export 'stat_input_grid.dart';
+export 'save_guard.dart';
+export 'tags.dart';
+export 'tier_progress.dart';
+export 'timeline.dart';

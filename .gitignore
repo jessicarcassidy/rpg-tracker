@@ -17,3 +17,6 @@ infrastructure/*.tfvars
 *.iml
 .idea/
 .vscode/
+
+# Local-only docs / design references — kept out of the repo
+docs/
