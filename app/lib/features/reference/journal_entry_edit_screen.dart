@@ -191,7 +191,8 @@ class _JournalEntryEditScreenState extends ConsumerState<JournalEntryEditScreen>
     final journal = journals.firstWhereOrNull((j) => j.id == widget.journalId);
     final charactersAsync = ref.watch(charactersProvider);
     final characters = charactersAsync.dataOrNull ?? const <Character>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const [];
     final allEntries = (ref.watch(journalEntriesProvider).dataOrNull ?? const <JournalEntry>[])
         .where((e) => e.journalId == widget.journalId)
         .toList()
@@ -254,10 +255,13 @@ class _JournalEntryEditScreenState extends ConsumerState<JournalEntryEditScreen>
                 const SizedBox(height: 8),
                 BookChapterPicker(
                   books: booksMap,
-                  book: _bookId == null ? null : (books.firstWhereOrNull((b) => b.id == _bookId)?.title ?? '(missing book)'),
+                  book: books.firstWhereOrNull((b) => b.id == _bookId)?.title,
+                  missing: bookIdMissing(booksAsync, _bookId),
+                  loading: !booksAsync.hasValue,
                   chapter: _chapter,
                   onChanged: (title, chapter) => setState(() {
-                    _bookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+                    // lastWhereOrNull matches booksMap's last-wins (no-op for unique titles).
+                    _bookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
                     _chapter = chapter;
                   }),
                 ),

@@ -27,8 +27,8 @@ class NoteDetailScreen extends ConsumerWidget {
     if (note == null) {
       return Scaffold(backgroundColor: AppColors.bg, body: Center(child: Text('Note not found.', style: AppText.meta)));
     }
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
-    final book = books.firstWhereOrNull((b) => b.id == note.bookId)?.title;
+    final booksAsync = ref.watch(booksProvider);
+    final book = resolveBookTitle(booksAsync, note.bookId);
     final hasTitle = note.title?.trim().isNotEmpty == true;
 
     return Scaffold(

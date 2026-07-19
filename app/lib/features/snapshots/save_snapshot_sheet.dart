@@ -77,7 +77,8 @@ class _SaveSnapshotFormState extends ConsumerState<_SaveSnapshotForm> {
 
   @override
   Widget build(BuildContext context) {
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const [];
     final booksMap = {for (final b in books) b.title: b.chapters};
 
     return Padding(
@@ -105,9 +106,13 @@ class _SaveSnapshotFormState extends ConsumerState<_SaveSnapshotForm> {
           BookChapterPicker(
             books: booksMap,
             book: books.firstWhereOrNull((b) => b.id == _bookId)?.title,
+            missing: bookIdMissing(booksAsync, _bookId),
+            loading: !booksAsync.hasValue,
             chapter: _chapter,
             onChanged: (title, chapter) => setState(() {
-              _bookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+              // lastWhereOrNull matches booksMap's last-wins, so a duplicate title saves the id
+              // of the SAME book whose chapters are shown (a no-op for unique titles).
+              _bookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
               _chapter = chapter;
             }),
           ),

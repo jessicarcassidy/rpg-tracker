@@ -7,6 +7,14 @@ import 'enums.dart';
 part 'value_objects.freezed.dart';
 part 'value_objects.g.dart';
 
+/// Upper clamp for any single stat VALUE — a billion, well above any real stat. The
+/// engine's OUTPUT clamp keeps an absurd per-stat result in range; floors are exact for
+/// realistic magnitudes (at absurd magnitudes IEEE doubles are ±1 — an accepted limit,
+/// see StatEngine). One overflow bound, shared by StatBlock (per-value clamp on
+/// read/write), StatEngine (output clamp), and the JSON converters. NOTE: `.total` is
+/// NOT bounded by this — a whole-block sum is legitimately larger than one stat.
+const int kMaxStat = 1000000000; // 1e9
+
 /// A `{statId: value}` stat block — `base_stats`, `stat_growth`, and snapshot
 /// base/calculated stats. Stats are USER-DEFINED (enums.dart), so this is a
 /// dynamic map keyed by the stat's `app_settings` UUID, not fixed fields. A stat
@@ -15,12 +23,40 @@ class StatBlock {
   final Map<String, int> values;
   const StatBlock([Map<String, int>? values]) : values = values ?? const {};
 
-  factory StatBlock.fromJson(Map<String, dynamic> json) =>
-      StatBlock({for (final e in json.entries) e.key: (e.value as num).toInt()});
-  Map<String, dynamic> toJson() => {for (final e in values.entries) e.key: e.value};
+  factory StatBlock.fromJson(Map<String, dynamic> json) => StatBlock({
+        // Skip non-finite (oversized JSON → Infinity) and clamp finite-huge to
+        // ±kMaxStat: an unbounded toInt() would otherwise throw (→ _safeDecode
+        // zeroes the WHOLE map) or saturate to maxInt (→ .total wraps). Bounds
+        // every stored stat so downstream raw sums/products stay in range.
+        for (final e in json.entries)
+          if ((e.value as num).toDouble().isFinite)
+            e.key: (e.value as num).toDouble().clamp(-kMaxStat, kMaxStat).toInt(),
+      });
+  // Clamp on WRITE too (not just fromJson on read), so a value entered above the bound
+  // is stored — and frozen into an immutable snapshot (C10) — clamped, matching what
+  // the engine displayed. No drift across a restart.
+  Map<String, dynamic> toJson() =>
+      {for (final e in values.entries) e.key: e.value.clamp(-kMaxStat, kMaxStat)};
 
   int operator [](String statId) => values[statId] ?? 0;
-  int get total => values.values.fold(0, (a, b) => a + b);
+
+  /// EXACT sum of the cells for display — a plain int64 accumulator (a double loses
+  /// ±1-magnitude addends once the running sum passes 2^53), SIGN-preserving so a
+  /// negative cell is counted. NOT clamped to kMaxStat: that is a per-STAT bound, but
+  /// a whole-block total is legitimately larger (two 1e9 stats total 2e9). The
+  /// per-step guard only saturates to the int64 bound to avoid wrap — unreachable for
+  /// app data (values are ±kMaxStat-bounded at every ingress), and order-dependent
+  /// only in that (hand-constructed) saturating regime.
+  int get total {
+    var sum = 0;
+    for (final v in values.values) {
+      if (v > 0 && sum > 9223372036854775807 - v) return 9223372036854775807;
+      if (v < 0 && sum < -9223372036854775807 - v) return -9223372036854775807;
+      sum += v;
+    }
+    return sum;
+  }
+
   StatBlock withStat(String statId, int value) => StatBlock({...values, statId: value});
 
   @override

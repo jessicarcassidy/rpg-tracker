@@ -23,6 +23,31 @@ T _safeDecode<T>(String raw, T Function(dynamic decoded) parse, T fallback) {
   }
 }
 
+/// Decode a `{id: number}` JSON map to doubles, DROPPING non-finite values.
+/// An oversized JSON number (e.g. `1e999`) decodes to `double.infinity`, which
+/// would later throw in `.round()`/`.toStringAsFixed` on a display surface.
+/// Sanitizing at this single storage ingress keeps every stat/modifier/percent
+/// value finite app-wide, so no downstream guard is the only line of defense.
+Map<String, double> _finiteDoubleMap(dynamic decoded) {
+  final out = <String, double>{};
+  (decoded as Map<String, dynamic>).forEach((k, v) {
+    final n = (v as num).toDouble();
+    // Drop non-finite (1e999 → Infinity) AND clamp finite-huge to ±kMaxStat, so a
+    // stored modifier can't render/re-save as maxInt or scale to Infinity on ×100.
+    if (n.isFinite) out[k] = n.clamp(-kMaxStat, kMaxStat).toDouble();
+  });
+  return out;
+}
+
+/// Write side of [_finiteDoubleMap]: clamp a `{id: number}` map to ±kMaxStat before
+/// storage. An aggregate that overflowed to ±Infinity clamps to ±kMaxStat — MATCHING
+/// the preview (which clamps through StatEngine) instead of being dropped, so the
+/// saved value agrees with what the form showed. Only NaN is dropped.
+Map<String, double> _clampDoubleMap(Map<String, double> value) => {
+      for (final e in value.entries)
+        if (!e.value.isNaN) e.key: e.value.clamp(-kMaxStat, kMaxStat).toDouble(),
+    };
+
 // --- generic bases (kill the boilerplate) ---
 
 /// A single JSON object ⇄ typed value.
@@ -68,20 +93,18 @@ class StringListConverter extends TypeConverter<List<String>, String> {
 class StatMapConverter extends TypeConverter<Map<String, double>, String> {
   const StatMapConverter();
   @override
-  Map<String, double> fromSql(String fromDb) => _safeDecode(
-      fromDb, (d) => (d as Map<String, dynamic>).map((k, v) => MapEntry(k, (v as num).toDouble())), const {});
+  Map<String, double> fromSql(String fromDb) => _safeDecode(fromDb, _finiteDoubleMap, const {});
   @override
-  String toSql(Map<String, double> value) => jsonEncode(value);
+  String toSql(Map<String, double> value) => jsonEncode(_clampDoubleMap(value));
 }
 
 /// Location demographics: `{species_id: percentage}` (C: locations).
 class SpeciesPercentConverter extends TypeConverter<Map<String, double>, String> {
   const SpeciesPercentConverter();
   @override
-  Map<String, double> fromSql(String fromDb) => _safeDecode(
-      fromDb, (d) => (d as Map<String, dynamic>).map((k, v) => MapEntry(k, (v as num).toDouble())), const {});
+  Map<String, double> fromSql(String fromDb) => _safeDecode(fromDb, _finiteDoubleMap, const {});
   @override
-  String toSql(Map<String, double> value) => jsonEncode(value);
+  String toSql(Map<String, double> value) => jsonEncode(_clampDoubleMap(value));
 }
 
 // --- single objects ---
@@ -154,10 +177,23 @@ class SnapshotDataConverter extends _JsonConverter<SnapshotData> {
 
 class LootListConverter extends _JsonListConverter<LootEntry> {
   const LootListConverter();
+
+  /// Drop a non-finite drop_chance (1e999 → Infinity) and clamp a finite-huge one to
+  /// ±kMaxStat, on BOTH read AND write — else a detail screen's dropChance.round()
+  /// throws/saturates, toSql's jsonEncode fails on Infinity, or a stored value
+  /// silently changes on the next load (write went unclamped, read clamps).
+  LootEntry _sanitize(LootEntry e) {
+    final dc = e.dropChance;
+    if (dc == null) return e;
+    if (!dc.isFinite) return e.copyWith(dropChance: null);
+    final clamped = dc.clamp(-kMaxStat, kMaxStat).toDouble();
+    return clamped == dc ? e : e.copyWith(dropChance: clamped);
+  }
+
   @override
-  LootEntry decode(Map<String, dynamic> j) => LootEntry.fromJson(j);
+  LootEntry decode(Map<String, dynamic> j) => _sanitize(LootEntry.fromJson(j));
   @override
-  Map<String, dynamic> encode(LootEntry v) => v.toJson();
+  Map<String, dynamic> encode(LootEntry v) => _sanitize(v).toJson();
 }
 
 class HomeHistoryConverter extends _JsonListConverter<HomeHistoryEntry> {

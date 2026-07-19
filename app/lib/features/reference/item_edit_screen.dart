@@ -127,9 +127,14 @@ class _ItemFormState extends ConsumerState<_ItemForm> with SaveGuard {
     final out = <String, double>{};
     for (final r in rows) {
       final v = double.tryParse(r.ctrl.text.trim());
-      if (v == null || v == 0) continue;
+      // Skip a parse failure / zero / a single non-finite input (309+-digit garbage);
+      // a finite huge row is KEPT and the same-stat SUM is clamped to ±kMaxStat by the
+      // converter on write. Only garbage is dropped — valid rows are preserved.
+      if (v == null || !v.isFinite || v == 0) continue;
       out[r.statId] = (out[r.statId] ?? 0) + (pct ? v / 100 : v); // same-stat rows sum
     }
+    // Overflowed aggregates are clamped to ±kMaxStat by the converter on write (NOT
+    // dropped here — that disagreed with the preview, which clamps via StatEngine).
     return out;
   }
 
@@ -201,7 +206,8 @@ class _ItemFormState extends ConsumerState<_ItemForm> with SaveGuard {
   @override
   Widget build(BuildContext context) {
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const [];
     final rarities = cache?.ofType(AppSettingType.rarity) ?? const [];
     final materials = cache?.ofType(AppSettingType.material) ?? const [];
     final rarityIdByName = {for (final r in rarities) r.name: r.id};
@@ -247,10 +253,13 @@ class _ItemFormState extends ConsumerState<_ItemForm> with SaveGuard {
                 _sectionLabel('Introduced in', '(optional)'),
                 BookChapterPicker(
                   books: booksMap,
-                  book: _introBookId == null ? null : (books.firstWhereOrNull((b) => b.id == _introBookId)?.title ?? '(missing book)'),
+                  book: books.firstWhereOrNull((b) => b.id == _introBookId)?.title,
+                  missing: bookIdMissing(booksAsync, _introBookId),
+                  loading: !booksAsync.hasValue,
                   chapter: _introChapter,
                   onChanged: (title, chapter) => setState(() {
-                    _introBookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+                    // lastWhereOrNull matches booksMap's last-wins (no-op for unique titles).
+                    _introBookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
                     _introChapter = chapter;
                   }),
                 ),
@@ -424,6 +433,9 @@ class _ItemFormState extends ConsumerState<_ItemForm> with SaveGuard {
             child: TextField(
               controller: row.ctrl,
               keyboardType: const TextInputType.numberWithOptions(signed: true),
+              // No length cap (shared rationale with title modifiers): a converter-
+              // clamped bonus can exceed a cap's width, so a cap would TRUNCATE it on
+              // edit. Safety is at the converter (clamp on load) + StatEngine.
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]'))],
               cursorColor: AppColors.accent,
               style: const TextStyle(fontSize: 13, color: AppColors.text),

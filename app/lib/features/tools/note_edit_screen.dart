@@ -134,7 +134,8 @@ class _NoteFormState extends ConsumerState<_NoteForm> with SaveGuard {
 
   @override
   Widget build(BuildContext context) {
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const [];
     final booksMap = {for (final b in books) b.title: b.chapters};
 
     return Scaffold(
@@ -157,10 +158,13 @@ class _NoteFormState extends ConsumerState<_NoteForm> with SaveGuard {
                 const SizedBox(height: 8),
                 BookChapterPicker(
                   books: booksMap,
-                  book: _bookId == null ? null : (books.firstWhereOrNull((b) => b.id == _bookId)?.title ?? '(missing book)'),
+                  book: books.firstWhereOrNull((b) => b.id == _bookId)?.title,
+                  missing: bookIdMissing(booksAsync, _bookId),
+                  loading: !booksAsync.hasValue,
                   chapter: _chapter,
                   onChanged: (title, chapter) => setState(() {
-                    _bookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+                    // lastWhereOrNull matches booksMap's last-wins (no-op for unique titles).
+                    _bookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
                     _chapter = chapter;
                   }),
                 ),

@@ -13,7 +13,7 @@ String titleModifierSummary(SettingsCache? cache, Map<String, double> percent, M
   String sign(double v) => v >= 0 ? '+' : '';
   final parts = <String>[
     for (final e in percent.entries) '${label(e.key)} ${sign(e.value)}${trimNum(e.value * 100)}%',
-    for (final e in flat.entries) '${label(e.key)} ${sign(e.value)}${e.value.round()}',
+    for (final e in flat.entries) '${label(e.key)} ${sign(e.value)}${trimNum(e.value)}',
   ];
   return parts.isEmpty ? 'No modifiers' : parts.join(', ');
 }

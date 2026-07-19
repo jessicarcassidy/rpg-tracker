@@ -44,12 +44,12 @@ class _SnapshotsScreenState extends ConsumerState<SnapshotsScreen> {
     final all = ref.watch(snapshotsProvider).dataOrNull ?? const [];
     final characters = ref.watch(charactersProvider).dataOrNull ?? const [];
     final classes = ref.watch(classesProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
     final q = _query.trim().toLowerCase();
 
     String charName(String id) => characters.firstWhereOrNull((c) => c.id == id)?.name ?? '(missing)';
-    String? bookTitle(String? id) => books.firstWhereOrNull((b) => b.id == id)?.title;
+    String? bookTitle(String? id) => resolveBookTitle(booksAsync, id);
     String meta(Snapshot s) {
       final cls = classes.firstWhereOrNull((c) => c.id == s.classId);
       final rarity = cls == null ? null : cache?.name(cls.rarityId);

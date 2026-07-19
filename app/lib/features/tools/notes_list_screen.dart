@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,9 +28,9 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
   @override
   Widget build(BuildContext context) {
     final notes = ref.watch(notesProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final q = _query.trim().toLowerCase();
-    String? bookTitle(String? id) => books.firstWhereOrNull((b) => b.id == id)?.title;
+    String? bookTitle(String? id) => resolveBookTitle(booksAsync, id);
 
     final visible = notes.where((n) {
       if (_generalOnly && n.bookId != null) return false;

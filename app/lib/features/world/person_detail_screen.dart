@@ -11,7 +11,7 @@ import '../../data/providers.dart';
 import '../../data/settings_cache.dart';
 import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
-import '../characters/character_providers.dart' show booksProvider, charactersProvider, classesProvider;
+import '../characters/character_providers.dart' show booksProvider, charactersProvider, classesProvider, resolveBookTitle;
 import 'world_providers.dart';
 import 'world_widgets.dart';
 
@@ -28,7 +28,7 @@ class PersonDetailScreen extends ConsumerWidget {
     final locs = ref.watch(locationsProvider).dataOrNull ?? const [];
     final chars = ref.watch(charactersProvider).dataOrNull ?? const [];
     final classes = ref.watch(classesProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
 
     return Scaffold(
@@ -37,7 +37,7 @@ class PersonDetailScreen extends ConsumerWidget {
         child: switch (async) {
           AsyncData(:final value) => value == null
               ? Center(child: Text('Person not found.', style: AppText.meta))
-              : _body(context, value, locs, chars, classes, books, cache),
+              : _body(context, value, locs, chars, classes, booksAsync, cache),
           AsyncError(:final error) => Center(child: Text('$error', style: AppText.meta)),
           _ => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
         },
@@ -46,7 +46,7 @@ class PersonDetailScreen extends ConsumerWidget {
   }
 
   Widget _body(BuildContext context, NotablePerson p, List<Location> locs, List<Character> chars, List<RpgClass> classes,
-      List<Book> books, SettingsCache? cache) {
+      AsyncValue<List<Book>> booksAsync, SettingsCache? cache) {
     final occ = cache?.name(p.occupationId);
     final species = cache?.name(p.speciesId);
     final d = p.demographics;
@@ -64,7 +64,7 @@ class PersonDetailScreen extends ConsumerWidget {
 
     String? arrived(RouteStop s) {
       if (s.bookId == null && s.chapter == null) return null;
-      final b = s.bookId == null ? null : books.firstWhereOrNull((x) => x.id == s.bookId)?.title;
+      final b = resolveBookTitle(booksAsync, s.bookId); // dangling → '(missing book)'
       return [?b, ?s.chapter].join(' · ');
     }
 

@@ -9,9 +9,11 @@ import '../../app/theme/app_text.dart';
 import '../../data/local/database.dart';
 import '../../models/value_objects.dart';
 import '../../data/providers.dart';
+import '../../domain/formatters.dart';
 import '../../data/settings_cache.dart';
 import '../../widgets/widgets.dart';
-import '../characters/character_providers.dart' show booksProvider, charactersProvider, itemsProvider, titlesProvider;
+import '../characters/character_providers.dart'
+    show booksProvider, charactersProvider, itemsProvider, resolveBookTitle, titlesProvider;
 import 'world_providers.dart';
 import 'world_widgets.dart';
 
@@ -41,7 +43,7 @@ class LocationDetailScreen extends ConsumerWidget {
     final chars = ref.watch(charactersProvider).dataOrNull ?? const [];
     final titles = ref.watch(titlesProvider).dataOrNull ?? const [];
     final items = ref.watch(itemsProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
 
     return Scaffold(
@@ -50,7 +52,7 @@ class LocationDetailScreen extends ConsumerWidget {
         child: switch (locAsync) {
           AsyncData(:final value) => value == null
               ? Center(child: Text('Location not found.', style: AppText.meta))
-              : _body(context, ref, value, allLocs, people, chars, titles, items, books, cache),
+              : _body(context, ref, value, allLocs, people, chars, titles, items, booksAsync, cache),
           AsyncError(:final error) => Center(child: Text('$error', style: AppText.meta)),
           _ => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
         },
@@ -59,7 +61,7 @@ class LocationDetailScreen extends ConsumerWidget {
   }
 
   Widget _body(BuildContext context, WidgetRef ref, Location loc, List<Location> allLocs, List<NotablePerson> people,
-      List<Character> chars, List<Title> titles, List<Item> items, List<Book> books, SettingsCache? cache) {
+      List<Character> chars, List<Title> titles, List<Item> items, AsyncValue<List<Book>> booksAsync, SettingsCache? cache) {
     final type = cache?.name(loc.locationTypeId);
     final vis = locationTypeVisual(type);
     final parent = loc.parentId == null ? null : allLocs.firstWhereOrNull((l) => l.id == loc.parentId);
@@ -71,7 +73,7 @@ class LocationDetailScreen extends ConsumerWidget {
     // Keep EVERY stored achievement id (C3): a deleted title renders '(missing title)', not vanish.
     final achievements = [for (final tid in loc.achievements) (id: tid, title: titles.firstWhereOrNull((x) => x.id == tid))];
 
-    final introBook = loc.introducedIn == null ? null : (books.firstWhereOrNull((b) => b.id == loc.introducedIn!.bookId)?.title ?? '(missing book)');
+    final introBook = resolveBookTitle(booksAsync, loc.introducedIn?.bookId);
     final introText = [?introBook, ?loc.introducedIn?.chapter].join(' · ');
 
     final demo = loc.demographics.entries.toList();
@@ -131,7 +133,7 @@ class LocationDetailScreen extends ConsumerWidget {
                           ]),
                         ),
                         if (l.dropChance != null)
-                          Text('${l.dropChance}%', style: AppText.meta.copyWith(fontWeight: FontWeight.w700, color: AppColors.textDim)),
+                          Text('${trimNum(l.dropChance!)}%', style: AppText.meta.copyWith(fontWeight: FontWeight.w700, color: AppColors.textDim)),
                       ]),
                     ),
                   ),

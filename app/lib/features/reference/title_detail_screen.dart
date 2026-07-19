@@ -11,6 +11,8 @@ import '../../data/providers.dart';
 import '../../data/settings_cache.dart';
 import '../../domain/stats.dart';
 import '../../domain/formatters.dart';
+import '../../domain/stat_engine.dart';
+import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
 import '../characters/character_providers.dart';
 import '../world/world_providers.dart' show locationsProvider;
@@ -50,8 +52,16 @@ class TitleDetailScreen extends ConsumerWidget {
     final exDef = exampleId == null ? null : statDefById(cache, exampleId);
     final exPct = exampleId == null ? 0.0 : (title.percentModifiers[exampleId] ?? 0);
     final exFlat = exampleId == null ? 0.0 : (title.flatModifiers[exampleId] ?? 0);
-    // Match StatEngine exactly: combine %, then flat, then floor ONCE (+epsilon).
-    final example = (100 * (1 + exPct) + exFlat + 1e-9).floor();
+    // Compute the worked example through StatEngine (the single C7 implementation)
+    // so it can't drift from the real calc: a level-1 character, base 100, this
+    // title's modifiers; the engine owns the epsilon, finite guard, floor, clamp.
+    final example = const StatEngine().calculate(
+      base: const StatBlock({'_': 100}),
+      growth: const StatBlock(),
+      level: 1,
+      percentMods: {'_': exPct},
+      flatMods: {'_': exFlat},
+    )['_'];
     String? className(String cid) => classes.firstWhereOrNull((c) => c.id == cid)?.name;
 
     return Column(
@@ -107,7 +117,7 @@ class TitleDetailScreen extends ConsumerWidget {
               ],
               if (title.flatModifiers.isNotEmpty) ...[
                 _label('Flat modifiers', '(applied after percentages)'),
-                for (final e in title.flatModifiers.entries) _modLine(cache, e.key, '${e.value >= 0 ? '+' : ''}${e.value.round()}'),
+                for (final e in title.flatModifiers.entries) _modLine(cache, e.key, '${e.value >= 0 ? '+' : ''}${trimNum(e.value)}'),
               ],
 
               if (exDef != null && (exPct != 0 || exFlat != 0)) ...[
@@ -116,8 +126,8 @@ class TitleDetailScreen extends ConsumerWidget {
                   child: Text.rich(TextSpan(style: AppText.sub, children: [
                     TextSpan(text: 'Example on 100 ${exDef.short}: '),
                     TextSpan(
-                        text: '100 × ${(1 + exPct).toStringAsFixed(2)}'
-                            '${exFlat != 0 ? ' ${exFlat >= 0 ? '+' : '−'} ${exFlat.abs().round()}' : ''} = '),
+                        text: '100 × ${trimNum(1 + exPct)}'
+                            '${exFlat != 0 ? ' ${exFlat >= 0 ? '+' : '−'} ${trimNum(exFlat.abs())}' : ''} = '),
                     TextSpan(text: '$example ${exDef.short}', style: AppText.body.copyWith(color: exDef.color, fontWeight: FontWeight.w700)),
                   ])),
                 ),

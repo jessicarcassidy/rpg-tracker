@@ -40,7 +40,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final characters = ref.watch(charactersProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final entries = (ref.watch(journalEntriesProvider).dataOrNull ?? const <JournalEntry>[])
         .where((e) => e.journalId == widget.journalId)
         .toList()
@@ -69,7 +69,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
         e.authorId == null ? null : characters.firstWhereOrNull((c) => c.id == e.authorId)?.writingStyle;
     String authorName(JournalEntry e) =>
         e.authorId != null ? (characters.firstWhereOrNull((c) => c.id == e.authorId)?.name ?? '(missing)') : (e.authorName ?? 'Unknown');
-    String? bookTitle(String? id) => books.firstWhereOrNull((b) => b.id == id)?.title;
+    String? bookTitle(String? id) => resolveBookTitle(booksAsync, id);
 
     void move(int dir) {
       final next = _index + dir;

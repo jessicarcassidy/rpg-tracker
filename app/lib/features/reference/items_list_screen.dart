@@ -180,7 +180,7 @@ class _ItemsListScreenState extends ConsumerState<ItemsListScreen> {
   String? _bonusSummary(SettingsCache? cache, Item item) {
     final bits = <String>[
       for (final e in item.percentBonuses.entries) '${statDefById(cache, e.key)?.short ?? '?'} ${signedPercent(e.value)}%',
-      for (final e in item.flatBonuses.entries) '${statDefById(cache, e.key)?.short ?? '?'} ${e.value >= 0 ? '+' : ''}${e.value.round()}',
+      for (final e in item.flatBonuses.entries) '${statDefById(cache, e.key)?.short ?? '?'} ${e.value >= 0 ? '+' : ''}${trimNum(e.value)}',
     ];
     if (bits.isEmpty) return null;
     return bits.take(2).join(' · ');

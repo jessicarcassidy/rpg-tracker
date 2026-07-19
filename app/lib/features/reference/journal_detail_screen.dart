@@ -40,7 +40,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
     }
 
     final characters = ref.watch(charactersProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final allEntries = (ref.watch(journalEntriesProvider).dataOrNull ?? const <JournalEntry>[])
         .where((e) => e.journalId == journal.id)
         .toList()
@@ -50,7 +50,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
         e.authorId != null ? (characters.firstWhereOrNull((c) => c.id == e.authorId)?.name ?? '(missing)') : (e.authorName ?? 'Unknown');
     String authorKey(JournalEntry e) => e.authorId ?? e.authorName ?? '';
     Color authorColor(JournalEntry e) => personColor(authorKey(e));
-    String? bookTitle(String? id) => books.firstWhereOrNull((b) => b.id == id)?.title;
+    String? bookTitle(String? id) => resolveBookTitle(booksAsync, id);
 
     // Page = canonical position (1-based) in the full ordered list; kept through filters.
     final paged = [for (var i = 0; i < allEntries.length; i++) (e: allEntries[i], page: i + 1)];

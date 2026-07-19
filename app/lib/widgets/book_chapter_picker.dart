@@ -11,9 +11,24 @@ class BookChapterPicker extends StatefulWidget {
   final Map<String, List<String>> books; // book title -> canonical chapters
   final String? book;
   final String? chapter;
+  /// The stored book id doesn't resolve (deleted). Shows "(missing book)" muted; the
+  /// chapter is shown READ-ONLY (visible so it isn't hidden, but not independently
+  /// editable — editing it would fire onChanged(null,…) and clear the id). Clear the
+  /// whole orphaned reference via the book → None option.
+  final bool missing;
+  /// The book catalog hasn't loaded yet. A set-but-unresolved book then shows '…',
+  /// never 'None', so a stray tap can't clear a still-loading valid selection.
+  final bool loading;
   final void Function(String? book, String? chapter)? onChanged;
 
-  const BookChapterPicker({super.key, required this.books, this.book, this.chapter, this.onChanged});
+  const BookChapterPicker(
+      {super.key,
+      required this.books,
+      this.book,
+      this.chapter,
+      this.missing = false,
+      this.loading = false,
+      this.onChanged});
 
   @override
   State<BookChapterPicker> createState() => _BookChapterPickerState();
@@ -32,21 +47,38 @@ class _BookChapterPickerState extends State<BookChapterPicker> {
 
   @override
   Widget build(BuildContext context) {
+    // Four distinct states that must NOT collapse together: loading (catalog not in
+    // yet), none (no book), present (resolved), dangling (id set but deleted).
+    // Chapter is EDITABLE only for a PRESENT book. For a dangling book widget.book is
+    // null, so any chapter commit would fire onChanged(null, chapter) — which every
+    // caller reads as "clear the book id", silently destroying the dangling reference
+    // (C3). So a dangling book shows its chapter READ-ONLY (visible, and clearable via
+    // the book → None option), never independently editable.
+    final chapterEditable = widget.book != null && !widget.loading;
     final chapters = widget.book != null ? (widget.books[widget.book] ?? const <String>[]) : const <String>[];
     final chapterIsCustom = widget.chapter != null && widget.book != null && !chapters.contains(widget.chapter);
-    final chapterText = widget.book == null
-        ? 'Pick a book first'
-        : '${widget.chapter ?? 'Choose a chapter'}${chapterIsCustom ? ' (custom)' : ''}';
+    final chapterText = widget.loading
+        ? '…'
+        : chapterEditable
+            ? '${widget.chapter ?? 'Choose a chapter'}${chapterIsCustom ? ' (custom)' : ''}'
+            : widget.missing
+                ? (widget.chapter ?? 'No chapter') // dangling: orphan chapter, read-only
+                : 'Pick a book first'; // none
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
       _shell(
         label: 'Book',
-        open: _open == 'book',
-        valueText: widget.book ?? 'None',
-        valueColor: widget.book != null ? AppColors.locColor : AppColors.textMuted,
-        onTap: () => setState(() => _open = _open == 'book' ? null : 'book'),
+        // Force-closed while loading (same as the chapter shell): an open book
+        // dropdown when the provider re-enters loading must not keep its 'None' row
+        // (the only row while books is empty) able to fire onChanged(null, null).
+        open: !widget.loading && _open == 'book',
+        // Loading → '…' (never 'None' for a set-but-unresolved book); dangling →
+        // '(missing book)'; otherwise the resolved title or 'None'.
+        valueText: widget.loading ? '…' : (widget.missing ? '(missing book)' : (widget.book ?? 'None')),
+        valueColor: (widget.book != null && !widget.missing && !widget.loading) ? AppColors.locColor : AppColors.textMuted,
+        onTap: widget.loading ? null : () => setState(() => _open = _open == 'book' ? null : 'book'),
         openChild: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          _optionRow('None', widget.book == null, () {
+          _optionRow('None', widget.book == null && !widget.missing && !widget.loading, () {
             widget.onChanged?.call(null, null);
             setState(() {
               _open = null;
@@ -64,13 +96,17 @@ class _BookChapterPickerState extends State<BookChapterPicker> {
         ]),
       ),
       Opacity(
-        opacity: widget.book != null ? 1 : 0.55,
+        opacity: chapterEditable ? 1 : 0.55,
         child: _shell(
           label: 'Chapter',
-          open: _open == 'chapter',
+          // Force-closed when not editable: if the dropdown/custom field is open when
+          // the books stream reports this book's deletion (chapterEditable flips
+          // false), openChild must NOT render — else its commit path fires
+          // onChanged(widget.book == null, chapter) and clears the book id.
+          open: chapterEditable && _open == 'chapter',
           valueText: chapterText,
           valueColor: widget.chapter != null ? AppColors.text : AppColors.textMuted,
-          onTap: widget.book == null ? null : () => setState(() => _open = _open == 'chapter' ? null : 'chapter'),
+          onTap: chapterEditable ? () => setState(() => _open = _open == 'chapter' ? null : 'chapter') : null,
           openChild: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             for (final ch in chapters)
               _optionRow(ch, widget.chapter == ch, () {

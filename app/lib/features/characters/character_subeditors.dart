@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
 import '../../data/local/database.dart';
+import '../../domain/formatters.dart';
 import '../../models/enums.dart';
 import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
@@ -76,8 +77,10 @@ Widget _decField(double? initial, String hint, ValueChanged<double?> onChanged, 
       key: key,
       initialValue: initial == null ? null : _fmtNum(initial),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      // Digits + one dot only: blocks "Infinity"/"NaN", which double.tryParse
-      // accepts and which then throw in jsonEncode / _fmtNum on save.
+      // Digits + one dot only: blocks "Infinity"/"NaN", which double.tryParse accepts
+      // and which then throw in jsonEncode / _fmtNum on save. No length cap: a
+      // converter-clamped value can exceed a cap's width, so a cap would TRUNCATE it
+      // on edit; the parse guard below + the converter clamp bound the value instead.
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
       onChanged: (v) {
         final t = v.trim();
@@ -96,8 +99,9 @@ Widget _decField(double? initial, String hint, ValueChanged<double?> onChanged, 
       ),
     );
 
-/// "12.0" → "12", "12.5" → "12.5".
-String _fmtNum(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+/// "12.0" → "12", "12.5" → "12.5". Guards non-finite (round()/'$v' on Infinity
+/// would throw / print "Infinity") — the input cap makes this a seatbelt.
+String _fmtNum(double v) => !v.isFinite ? '0' : (v == v.roundToDouble() ? '${v.round()}' : '$v');
 
 Widget _addButton(String label, VoidCallback? onTap) =>
     AppButton(label, variant: AppButtonVariant.secondary, block: true, onPressed: onTap);
@@ -385,8 +389,12 @@ class _DemographicsEditorState extends State<DemographicsEditor> {
       if (_rows.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text('Total: ${total.round()}%',
-              style: AppText.meta.copyWith(color: total == 100 ? AppColors.hp : AppColors.textMuted)),
+          child: Text('Total: ${total.isFinite ? trimNum(total) : '0'}%',
+              // trimNum shows the REAL value; green only when it rounds to exactly 100
+              // (tolerance 5e-5 matches trimNum's 4-dp display), so a genuine sub-percent
+              // gap like 99.96 reads as 99.96 and NOT a green 100%.
+              style: AppText.meta.copyWith(
+                  color: total.isFinite && (total - 100).abs() < 5e-5 ? AppColors.hp : AppColors.textMuted)),
         ),
       _addButton('+ Add species',
           widget.species.isEmpty || _rows.length >= widget.species.length ? null : _add),

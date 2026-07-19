@@ -76,13 +76,11 @@ class _Sheet extends ConsumerWidget {
     final cls = classes.where((c) => c.id == char.classId).firstOrNull;
     final species = cache?.name(char.speciesId);
     final locations = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
     final currentHome = char.homeHistory.firstWhereOrNull((h) => h.current);
     final homeName =
         currentHome == null ? null : locations.firstWhereOrNull((l) => l.id == currentHome.locationId)?.name;
-    final introBook = char.introducedBookId == null
-        ? null
-        : (books.firstWhereOrNull((b) => b.id == char.introducedBookId)?.title ?? '(missing book)');
+    final introBook = resolveBookTitle(booksAsync, char.introducedBookId);
     final introText = [?introBook, ?char.introducedChapter].join(' · ');
     final charTitles = titles.where((t) => char.titleIds.contains(t.id)).toList();
     final rarityColor = hexToColor(cls == null ? null : cache?.color(cls.rarityId)) ?? AppColors.accentDim;
@@ -361,7 +359,7 @@ class _Sheet extends ConsumerWidget {
             ]),
           ),
           if (l.dropChance case final dc?)
-            Text('${dc == dc.roundToDouble() ? dc.round() : dc}%',
+            Text('${trimNum(dc)}%',
                 style: AppText.meta.copyWith(fontWeight: FontWeight.w700, color: AppColors.textDim)),
         ]),
       ),

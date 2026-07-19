@@ -12,7 +12,9 @@ import '../../app/theme/app_text.dart';
 import '../../data/local/database.dart';
 import '../../data/providers.dart';
 import '../../domain/formatters.dart';
+import '../../domain/stat_engine.dart';
 import '../../domain/stats.dart';
+import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
 import '../characters/character_providers.dart';
 
@@ -93,13 +95,19 @@ class _TitleFormState extends ConsumerState<_TitleForm> with SaveGuard {
     final flat = <String, double>{};
     for (final r in _rows) {
       final v = double.tryParse(r.ctrl.text.trim());
-      if (v == null || v == 0) continue;
+      // Skip a parse failure / zero / a single non-finite input (309+-digit garbage);
+      // the preview does the same, so they agree. A finite row that's huge is KEPT and
+      // its same-stat SUM is clamped to ±kMaxStat by the converter on write (below).
+      if (v == null || !v.isFinite || v == 0) continue;
       if (r.isPct) {
         percent[r.statId] = (percent[r.statId] ?? 0) + v / 100; // store as fraction; same-stat sums
       } else {
         flat[r.statId] = (flat[r.statId] ?? 0) + v;
       }
     }
+    // An aggregate that overflows to Infinity is NOT dropped here (that made the
+    // preview — which clamps through StatEngine — disagree with the saved value): the
+    // converter clamps it to ±kMaxStat on write, matching the preview.
     final repo = ref.read(titleRepositoryProvider);
     final now = DateTime.now().millisecondsSinceEpoch;
     String? createdId;
@@ -153,7 +161,8 @@ class _TitleFormState extends ConsumerState<_TitleForm> with SaveGuard {
     if (previewDef != null) {
       for (final r in _rows) {
         if (r.statId != previewDef.id) continue;
-        final v = double.tryParse(r.ctrl.text.trim()) ?? 0;
+        final pp = double.tryParse(r.ctrl.text.trim());
+        final v = (pp != null && pp.isFinite) ? pp : 0.0;
         if (r.isPct) {
           pvPct += v / 100;
         } else {
@@ -161,9 +170,17 @@ class _TitleFormState extends ConsumerState<_TitleForm> with SaveGuard {
         }
       }
     }
-    // Floor ONCE (+epsilon) like StatEngine — was rounding the % stage and the
-    // flat stage separately, which disagreed with the engine and Title Detail.
-    final finalVal = (100 * (1 + pvPct) + pvFlat + 1e-9).floor();
+    // Compute the preview through StatEngine — the single C7 implementation — so
+    // it can't drift from the real calc (previews disagreeing with the engine was
+    // a recurring bug). A level-1 character, base 100, this title's summed mods;
+    // the engine owns the epsilon, the finite guard, the floor and the 0-clamp.
+    final finalVal = const StatEngine().calculate(
+      base: const StatBlock({'_': 100}),
+      growth: const StatBlock(),
+      level: 1,
+      percentMods: {'_': pvPct},
+      flatMods: {'_': pvFlat},
+    )['_'];
     final pvName = previewDef?.short ?? 'stat';
 
     return Scaffold(
@@ -199,8 +216,8 @@ class _TitleFormState extends ConsumerState<_TitleForm> with SaveGuard {
                           ? 'Define stats in Tools › Manage lists to preview modifiers.'
                           : (pvPct == 0 && pvFlat == 0)
                               ? 'Preview: no $pvName modifiers — a 100 $pvName character stays 100 $pvName.'
-                              : 'Preview on 100 $pvName: 100 × ${(1 + pvPct).toStringAsFixed(2)}'
-                                  '${pvFlat != 0 ? ' ${pvFlat >= 0 ? '+' : '−'} ${pvFlat.abs().round()}' : ''} = $finalVal $pvName',
+                              : 'Preview on 100 $pvName: 100 × ${trimNum(1 + pvPct)}'
+                                  '${pvFlat != 0 ? ' ${pvFlat >= 0 ? '+' : '−'} ${trimNum(pvFlat.abs())}' : ''} = $finalVal $pvName',
                       style: AppText.sub,
                     ),
                   ),
@@ -247,6 +264,10 @@ class _TitleFormState extends ConsumerState<_TitleForm> with SaveGuard {
             child: TextField(
               controller: row.ctrl,
               keyboardType: const TextInputType.numberWithOptions(signed: true),
+              // No length cap: a stored modifier can be up to ±kMaxStat (converter-
+              // clamped), wider than a cap would allow — a cap would TRUNCATE it on
+              // edit. Overflow safety lives in the converter (clamp on load) and
+              // StatEngine (clamp output), never the field.
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]'))],
               onChanged: (_) => setState(() {}),
               cursorColor: AppColors.accent,

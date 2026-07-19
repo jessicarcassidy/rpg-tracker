@@ -44,7 +44,12 @@ class StatInputGrid extends StatelessWidget {
               key: ValueKey('statfield-${f.label}'),
               controller: controllers[f.id],
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              // Length cap so a huge entry can't slip past `int.tryParse(...) ?? 0` and
+              // silently save as 0. Safe now that kMaxStat is 1e9 (10 digits) AND
+              // tierUpBase clamps the ×100 rollup to it — the field never legitimately
+              // shows >10 digits, so 12 chars can't truncate a real value (the reason
+              // this cap was removed when the bound was 1e15 no longer applies).
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(12)],
               textAlign: TextAlign.center,
               cursorColor: AppColors.accent,
               style: AppText.cinzel(18, color: f.color),

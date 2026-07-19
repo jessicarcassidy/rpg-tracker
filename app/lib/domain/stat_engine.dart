@@ -27,13 +27,28 @@ class StatEngine {
     return StatBlock({
       for (final id in ids)
         id: () {
-          final grown = base[id] + growth[id] * (level - 1); // (1) base + (2) growth × (level−1); level 1 = base
+          // (1)+(2) base + growth × (level−1), ALL in double — level.toDouble()
+          // FIRST so even the subtraction can't wrap a 64-bit int, and the multiply
+          // can't wrap for large growth/level, before the guards below run.
+          final grown = base[id] + growth[id] * (level.toDouble() - 1);
           final afterPct = grown * (1 + (percentMods[id] ?? 0)); // (3) × Σpercent
-          // (4) + Σflat, floored to int. The epsilon absorbs FP representation
-          // error: 25 × 1.16 is 28.999999999999996 in doubles — without it,
-          // mathematically exact results floor one point short.
-          final total = (afterPct + (flatMods[id] ?? 0) + 1e-9).floor();
-          return total < 0 ? 0 : total; // (5) a stat never displays below 0
+          // (4) + Σflat, floored to int. The small FIXED epsilon absorbs FP
+          // representation error for realistic stats (25 × 1.16 = 28.999999999999996
+          // → 29) and — being fixed, not magnitude-relative — over-rounds nothing.
+          // ACCEPTED LIMIT: at absurd magnitudes (million/billion-value stats) the
+          // floor of base×(1+pct)+flat is inherently ±1 in IEEE doubles — no epsilon
+          // separates FP noise from a genuine near-integer fraction there. Realistic
+          // stats are exact; exactness at 1e9 would require arbitrary-precision math.
+          final raw = afterPct + (flatMods[id] ?? 0);
+          final combined = raw + 1e-9;
+          // Clamp, don't crash, and stay MONOTONIC: mergeMods sums modifiers across
+          // all titles + gear, so values can scale past finite or past int64. NaN→0;
+          // negative (incl. −∞) → 0 (a stat never shows below 0); above range —
+          // including +∞ — → kMaxStat (a huge buff must NOT collapse to 0).
+          if (combined.isNaN) return 0;
+          if (combined < 0) return 0; // (5) a stat never displays below 0
+          if (combined > kMaxStat) return kMaxStat; // incl. +Infinity
+          return combined.floor();
         }(),
     });
   }
@@ -49,8 +64,9 @@ class StatEngine {
     return StatBlock({
       for (final id in ids)
         id: () {
-          final v = oldBase[id] + growth[id] * 100;
-          return v < 0 ? 0 : v; // clamp: base never rolls up negative
+          final v = oldBase[id] + growth[id] * 100.0; // double: no int-multiply wrap
+          if (v.isNaN || v < 0) return 0; // NaN / negative → 0 (base never rolls up negative)
+          return v > kMaxStat ? kMaxStat : v.floor(); // huge (incl. +∞) → kMaxStat
         }(),
     });
   }

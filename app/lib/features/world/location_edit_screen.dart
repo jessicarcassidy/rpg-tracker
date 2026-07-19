@@ -14,7 +14,7 @@ import '../../data/reference_validator.dart';
 import '../../models/enums.dart';
 import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
-import '../characters/character_providers.dart' show booksProvider, itemsProvider, titlesProvider;
+import '../characters/character_providers.dart' show bookIdMissing, booksProvider, itemsProvider, titlesProvider;
 import '../characters/character_subeditors.dart' show DemographicsEditor, LootEditor;
 import 'world_providers.dart';
 
@@ -171,7 +171,8 @@ class _LocationFormState extends ConsumerState<_LocationForm> with SaveGuard {
     final locations = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
     final titles = ref.watch(titlesProvider).dataOrNull ?? const [];
     final items = ref.watch(itemsProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const <Book>[];
 
     final types = cache?.ofType(AppSettingType.location_type) ?? const [];
     final typeIdByName = {for (final t in types) t.name: t.id};
@@ -282,10 +283,13 @@ class _LocationFormState extends ConsumerState<_LocationForm> with SaveGuard {
                   label('Introduced in'),
                   BookChapterPicker(
                     books: booksMap,
-                    book: _introBookId == null ? null : books.firstWhereOrNull((b) => b.id == _introBookId)?.title,
+                    book: books.firstWhereOrNull((b) => b.id == _introBookId)?.title,
+                    missing: bookIdMissing(booksAsync, _introBookId),
+                    loading: !booksAsync.hasValue,
                     chapter: _introChapter,
                     onChanged: (title, chapter) => setState(() {
-                      _introBookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+                      // lastWhereOrNull matches booksMap's last-wins (no-op for unique titles).
+                      _introBookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
                       _introChapter = chapter;
                     }),
                   ),

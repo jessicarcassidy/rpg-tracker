@@ -60,9 +60,11 @@ class HomeHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(characterProvider(id));
     final locs = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
     String locName(String lid) => locs.firstWhereOrNull((l) => l.id == lid)?.name ?? '(missing place)';
-    String? book(String? bid) => bid == null ? null : books.firstWhereOrNull((b) => b.id == bid)?.title;
+    // Dangling book (deleted) → '(missing book)' so the pill still shows the stop
+    // and its chapter; null only for no-book / still-loading (pill hides, no flash).
+    String? book(String? bid) => resolveBookTitle(booksAsync, bid);
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -140,9 +142,10 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(characterProvider(widget.id));
     final locs = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const <Book>[];
     String locName(String lid) => locs.firstWhereOrNull((l) => l.id == lid)?.name ?? '(missing place)';
-    String? bookTitle(String? bid) => bid == null ? null : books.firstWhereOrNull((b) => b.id == bid)?.title;
+    String? bookTitle(String? bid) => resolveBookTitle(booksAsync, bid);
 
     return Scaffold(
       backgroundColor: AppColors.bg,

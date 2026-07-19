@@ -10,7 +10,7 @@ import '../../data/local/database.dart';
 import '../../data/providers.dart';
 import '../../models/value_objects.dart';
 import '../../widgets/widgets.dart';
-import '../characters/character_providers.dart' show booksProvider;
+import '../characters/character_providers.dart' show booksProvider, resolveBookTitle;
 import 'world_providers.dart';
 import 'world_widgets.dart';
 
@@ -26,7 +26,7 @@ class PersonRouteScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(personProvider(id));
     final locs = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
 
     String locName(String lid) => locs.firstWhereOrNull((l) => l.id == lid)?.name ?? '(missing place)';
@@ -40,7 +40,7 @@ class PersonRouteScreen extends ConsumerWidget {
 
     String? arrived(RouteStop s) {
       if (s.bookId == null && s.chapter == null) return null;
-      final b = s.bookId == null ? null : books.firstWhereOrNull((x) => x.id == s.bookId)?.title;
+      final b = resolveBookTitle(booksAsync, s.bookId); // dangling → '(missing book)'
       if (b == null) return s.chapter;
       return s.chapter == null ? b : '$b · ${s.chapter}';
     }

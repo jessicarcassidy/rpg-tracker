@@ -43,20 +43,20 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final chars = ref.watch(charactersProvider).dataOrNull ?? const [];
     final classes = ref.watch(classesProvider).dataOrNull ?? const [];
     final locations = ref.watch(locationsProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: item == null
             ? Center(child: Text('Item not found.', style: AppText.meta))
-            : _body(context, item, cache, chars, classes, locations, books),
+            : _body(context, item, cache, chars, classes, locations, booksAsync),
       ),
     );
   }
 
   Widget _body(BuildContext context, Item item, SettingsCache? cache, List<Character> chars, List<RpgClass> classes,
-      List<Location> locations, List<Book> books) {
+      List<Location> locations, AsyncValue<List<Book>> booksAsync) {
     final rarityColor = hexToColor(cache?.color(item.rarityId)) ?? AppColors.textMuted;
     final rarityName = cache?.name(item.rarityId);
     final catColor = itemCategoryColor(cache, item.itemTypeId);
@@ -66,7 +66,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     final equippedBy = chars.where((c) => c.equippedItems.contains(item.id)).toList();
     final foundIn = locations.where((l) => l.loot.any((e) => e.itemRef == item.id)).toList();
 
-    final bookTitle = books.firstWhereOrNull((b) => b.id == item.introducedIn?.bookId)?.title;
+    final bookTitle = resolveBookTitle(booksAsync, item.introducedIn?.bookId);
+    final introText = [?bookTitle, ?item.introducedIn?.chapter].join(' · ');
     // C11: redundant tags are allowed but DE-DUPED at display — drop repeats and
     // any tag already on the primary type's ancestry path.
     final ancestryIds = {for (final a in ancestry) a.id};
@@ -142,12 +143,13 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
               _label('Description'),
               AppCard(child: Text('"${item.description}"', style: AppText.sub.copyWith(color: AppColors.textDim, height: 1.5))),
             ],
-            if (item.introducedIn != null)
+            if (introText.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                // A deleted book still renders the stored reference (C3).
-                child: IntroPill(
-                    'Introduced in: ${bookTitle ?? '(missing book)'}${item.introducedIn?.chapter != null ? ' · ${item.introducedIn!.chapter}' : ''}'),
+                // A deleted book still renders '(missing book)' (C3); a still-loading
+                // catalog shows the chapter alone. Gated on non-empty so a book-only
+                // ref never flashes a bare 'Introduced in:' before the catalog loads.
+                child: IntroPill('Introduced in: $introText'),
               ),
 
             if (equippedBy.isNotEmpty || foundIn.isNotEmpty) ...[

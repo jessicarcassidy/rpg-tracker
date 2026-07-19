@@ -24,6 +24,37 @@ final itemsProvider = StreamProvider<List<Item>>((ref) => ref.watch(itemReposito
 final abilitiesProvider =
     StreamProvider<List<Ability>>((ref) => ref.watch(abilityRepositoryProvider).watchAll());
 final booksProvider = StreamProvider<List<Book>>((ref) => ref.watch(bookRepositoryProvider).watchAll());
+
+/// Resolve a possibly-dangling book id against the (async) catalog for DISPLAY.
+/// Returns null while the catalog is still loading — so a valid ref never flashes
+/// '(missing book)' before the books stream emits — or when [id] is null; the
+/// book's title if found; '(missing book)' when [id] is dangling in a LOADED
+/// catalog (including a legitimately empty one after the last book is deleted).
+/// hasValue, NOT list-emptiness, distinguishes "loaded but empty" from "loading".
+/// NOTE: a first-emission stream ERROR also has no value and reads as "loading" (refs
+/// hide, pickers show '…'). Unreachable for a Phase-1 local Drift stream (always
+/// emits); revisit with explicit error handling when Phase-2 cloud sync can error.
+String? resolveBookTitle(AsyncValue<List<Book>> books, String? id) {
+  if (id == null || !books.hasValue) return null;
+  for (final b in books.value!) {
+    if (b.id == id) return b.title;
+  }
+  return '(missing book)';
+}
+
+/// Whether a selected book [id] is dangling in a LOADED catalog, so a picker
+/// surfaces '(missing book)' rather than a plausible 'None'. False while the catalog
+/// is still loading (so nothing flashes) and when [id] is null. Scans by id — NOT by
+/// matching resolveBookTitle's sentinel string, since a book could be titled exactly
+/// '(missing book)' (titles are free text) and must not read as dangling.
+bool bookIdMissing(AsyncValue<List<Book>> books, String? id) {
+  if (id == null || !books.hasValue) return false;
+  for (final b in books.value!) {
+    if (b.id == id) return false;
+  }
+  return true;
+}
+
 final journalsProvider = StreamProvider<List<Journal>>((ref) => ref.watch(journalRepositoryProvider).watchAll());
 final journalEntriesProvider =
     StreamProvider<List<JournalEntry>>((ref) => ref.watch(journalEntryRepositoryProvider).watchAll());

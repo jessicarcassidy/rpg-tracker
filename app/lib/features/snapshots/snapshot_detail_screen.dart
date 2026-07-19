@@ -42,7 +42,7 @@ class SnapshotDetailScreen extends ConsumerWidget {
     final titles = ref.watch(titlesProvider).dataOrNull ?? const [];
     final items = ref.watch(itemsProvider).dataOrNull ?? const [];
     final abilities = ref.watch(abilitiesProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const [];
+    final booksAsync = ref.watch(booksProvider);
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
     final data = snap.snapshotData;
 
@@ -52,7 +52,7 @@ class SnapshotDetailScreen extends ConsumerWidget {
     // Frozen record (C10): render every captured title id — a deleted one as
     // '(missing title)' rather than vanishing from history.
     final titleNames = data.titleIds.map((tid) => titles.firstWhereOrNull((t) => t.id == tid)?.name ?? '(missing title)').toList();
-    final bookTitle = snap.bookId == null ? null : (books.firstWhereOrNull((b) => b.id == snap.bookId)?.title ?? '(missing book)');
+    final bookTitle = resolveBookTitle(booksAsync, snap.bookId);
 
     final abilityById = {for (final a in abilities) a.id: a};
     final skills = data.abilities.where((a) => abilityById[a.abilityId]?.type == AbilityType.skill).toList();

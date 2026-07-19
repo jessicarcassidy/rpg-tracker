@@ -258,7 +258,8 @@ class _CharacterFormState extends ConsumerState<_CharacterForm> with SaveGuard {
     final abilities = ref.watch(abilitiesProvider).dataOrNull ?? const [];
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
     final locations = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const <Book>[];
     final booksMap = {for (final b in books) b.title: b.chapters};
     final introBookTitle = _introBookId == null ? null : books.firstWhereOrNull((b) => b.id == _introBookId)?.title;
 
@@ -487,9 +488,12 @@ class _CharacterFormState extends ConsumerState<_CharacterForm> with SaveGuard {
                   BookChapterPicker(
                     books: booksMap,
                     book: introBookTitle,
+                    missing: bookIdMissing(booksAsync, _introBookId),
+                    loading: !booksAsync.hasValue,
                     chapter: _introChapter,
                     onChanged: (title, chapter) => setState(() {
-                      _introBookId = title == null ? null : books.firstWhereOrNull((b) => b.title == title)?.id;
+                      // lastWhereOrNull matches booksMap's last-wins (no-op for unique titles).
+                      _introBookId = title == null ? null : books.lastWhereOrNull((b) => b.title == title)?.id;
                       _introChapter = chapter;
                     }),
                   ),

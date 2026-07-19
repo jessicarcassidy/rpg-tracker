@@ -43,7 +43,8 @@ class _CharactersScreenState extends ConsumerState<CharactersScreen> {
   Widget build(BuildContext context) {
     final charsAsync = ref.watch(charactersProvider);
     final classes = ref.watch(classesProvider).dataOrNull ?? const [];
-    final books = ref.watch(booksProvider).dataOrNull ?? const <Book>[];
+    final booksAsync = ref.watch(booksProvider);
+    final books = booksAsync.dataOrNull ?? const <Book>[];
     final locations = ref.watch(locationsProvider).dataOrNull ?? const <Location>[];
     final cache = ref.watch(settingsCacheProvider).dataOrNull;
     final classById = {for (final c in classes) c.id: c};
@@ -163,7 +164,11 @@ class _CharactersScreenState extends ConsumerState<CharactersScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                               children: [
                                 for (final key in keys) ...[
-                                  _bookHeader(bookById[key]?.title ?? (key == null ? 'No book' : '(missing book)'), groups[key]!.length),
+                                  _bookHeader(
+                                      booksAsync.hasValue
+                                          ? (bookById[key]?.title ?? (key == null ? 'No book' : '(missing book)'))
+                                          : (key == null ? 'No book' : '…'),
+                                      groups[key]!.length),
                                   for (final c in groups[key]!) _card(context, c, classById[c.classId], cache, locations),
                                 ],
                               ],

@@ -17,6 +17,11 @@ String _unitLabel(DurationUnit u, int v) => switch (u) {
 /// fraction math makes exact values inexact (0.07×100 = 7.000000000000001), which
 /// leaked into fields and detail text. Rounds to 4 dp — finer isn't meaningful.
 String trimNum(double v) {
+  // Never throw on a non-finite value: toStringAsFixed / round() raise
+  // UnsupportedError on Infinity/NaN, which would red-screen any surface that
+  // formats an overflowed modifier. Input magnitude is capped at entry, so this
+  // is a seatbelt for pre-existing/summed values, not an expected path.
+  if (!v.isFinite) return v.isNaN ? '0' : (v.isNegative ? '−∞' : '∞');
   final r = double.parse(v.toStringAsFixed(4));
   return r == r.roundToDouble() ? '${r.round()}' : r.toString();
 }
