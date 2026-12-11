@@ -8,10 +8,10 @@
 // router, so tapping a tab can reveal a screen a prior test pushed. go() resets the
 // branch cleanly.
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'package:rpg_tracker/app/diagnostics.dart';
 import 'package:rpg_tracker/app/router.dart';
 import 'package:rpg_tracker/main.dart';
 
@@ -26,7 +26,9 @@ Future<void> _pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = 
 
 /// Pump the app, then deep-link to [route] and wait for [ready] to appear.
 Future<void> _bootTo(WidgetTester tester, String route, Finder ready) async {
-  await tester.pumpWidget(const ProviderScope(child: RpgTrackerApp()));
+  // Use the SAME root wiring as main() (no-retry policy + diagnostics observer) so the suite
+  // exercises the production Riverpod configuration, not a hand-rolled one that could drift.
+  await tester.pumpWidget(buildRootScope(child: const RpgTrackerApp()));
   await tester.pump();
   appRouter.go(route);
   await _pumpUntil(tester, ready);
@@ -152,6 +154,32 @@ void main() {
       // Open the character; detail renders without error and shows its class.
       await _tap(tester, find.text('Test Hero'));
       await _pumpUntil(tester, find.text('Hero Job'));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('diagnostics', () {
+    testWidgets('Tools shows "Send logs" and tapping it is safe', (tester) async {
+      await _bootTo(tester, '/tools', find.text('Tools'));
+      expect(find.text('Send logs'), findsOneWidget);
+      await _tap(tester, find.text('Send logs'));
+      await tester.pump(const Duration(milliseconds: 500));
+      // Under the test harness AppLog isn't initialized, so this shows the 'no log yet'
+      // snackbar instead of composing an email — the assertion is that it can't throw.
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an error surfaces a one-tap "Send report" prompt', (tester) async {
+      await _bootTo(tester, '/characters', find.byType(FloatingActionButton));
+      resetSendReportThrottle(); // don't let the 15s window from another test suppress this
+      promptSendReport(); // stand in for an error handler firing
+      // The prompt is deferred to a post-frame callback, so pump a frame to run it, then
+      // another for the snackbar to animate in.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Send report'), findsOneWidget);
+      await _tap(tester, find.text('Send report')); // action is safe with no log present
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
     });
   });
